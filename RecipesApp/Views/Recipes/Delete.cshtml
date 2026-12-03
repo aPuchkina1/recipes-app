@@ -1,0 +1,47 @@
+﻿@using RecipesContracts.ViewModels
+@model RecipeViewModel
+
+@{
+    ViewData["Title"] = "Удаление рецепта";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 col-xl-6">
+            <div class="recipe-details-main-card">
+                <h1 class="h5 mb-3 text-danger">Удалить рецепт?</h1>
+
+                <p class="mb-3">
+                    Вы действительно хотите удалить рецепт
+                    <strong>@Model.Title</strong>?
+                </p>
+
+                <p class="text-muted small mb-4">
+                    Это действие нельзя будет отменить. Рецепт исчезнет из общего списка, избранного и поиска.
+                </p>
+
+                <div class="mb-3">
+                    @if (!string.IsNullOrWhiteSpace(Model.Description))
+                    {
+                        <p class="text-muted">@Model.Description</p>
+                    }
+                </div>
+
+                <form asp-controller="Recipes" asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a asp-controller="Recipes" asp-action="MyRecipes" class="btn btn-outline-primary">
+                            Отмена
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            Да, удалить
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

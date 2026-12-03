@@ -1,0 +1,124 @@
+﻿@using RecipesContracts.ViewModels
+@model AppUserViewModel
+
+@{
+    ViewData["Title"] = "Профиль";
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 col-xl-6">
+            <div class="recipe-details-main-card">
+
+                <div class="d-flex align-items-center mb-4">
+                    <div class="profile-avatar me-3">
+                        <span class="profile-avatar-initial">
+                            @(!string.IsNullOrWhiteSpace(Model.UserName)
+                                ? Model.UserName.Trim()[0].ToString().ToUpper()
+                                : "U")
+                        </span>
+                    </div>
+                    <div>
+                        <h1 class="h4 mb-1">@Model.UserName</h1>
+                        <div class="text-muted small">
+                            @Model.Email
+                        </div>
+                        <div class="text-muted small mt-1">
+                            Роль: @Model.Role
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h2 class="h6 text-uppercase text-muted mb-3">Информация</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted small">E-mail</dt>
+                        <dd class="col-sm-8">@Model.Email</dd>
+
+                        <dt class="col-sm-4 text-muted small">Дата регистрации</dt>
+                        <dd class="col-sm-8">
+                            @Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                        </dd>
+
+                        <dt class="col-sm-4 text-muted small">Статус</dt>
+                        <dd class="col-sm-8">
+                            @if (Model.IsBlocked)
+                            {
+                                <span class="badge bg-danger-subtle text-danger">Заблокирован</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success">Активен</span>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+
+                <div class="mb-4">
+                    <h2 class="h6 text-uppercase text-muted mb-3">Действия</h2>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-controller="Profile" asp-action="Edit"
+                           class="btn btn-outline-primary">
+                            Редактировать профиль
+                        </a>
+
+                        <a asp-controller="MyRecipes" asp-action="Index"
+                           class="btn btn-outline-secondary">
+                            Мои рецепты
+                        </a>
+
+                        <a asp-controller="Favorites" asp-action="Index"
+                           asp-route-userId="@Model.Id"
+                           class="btn btn-outline-secondary">
+                            Избранное
+                        </a>
+                    </div>
+                </div>
+
+                <div class="border-top pt-3 d-flex justify-content-between">
+                    <a asp-controller="Home" asp-action="Index"
+                       class="btn btn-link text-muted px-0">
+                        ← На главную
+                    </a>
+
+                    <form asp-controller="Home" asp-action="Logout" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger">
+                            Выйти из аккаунта
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .profile-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 999px;
+            background: #e0f2fe;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .profile-avatar-initial {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #0369a1;
+        }
+
+        .bg-success-subtle {
+            background-color: #dcfce7;
+        }
+
+        .bg-danger-subtle {
+            background-color: #fee2e2;
+        }
+    </style>
+}

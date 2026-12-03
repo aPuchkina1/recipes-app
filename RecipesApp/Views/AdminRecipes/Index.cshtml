@@ -1,0 +1,266 @@
+﻿@using RecipesContracts.ViewModels
+@model List<RecipeViewModel>
+
+@{
+    ViewData["Title"] = "Администрирование — рецепты";
+    Layout = "_Layout";
+
+    int pageIndex = ViewBag.Page as int? ?? 1;
+    int totalPages = ViewBag.TotalPages as int? ?? 1;
+    int totalCount = ViewBag.TotalCount as int? ?? 0;
+
+    string titleFilter = ViewBag.TitleFilter as string ?? "";
+    int categoryId = ViewBag.CategoryId as int? ?? 0;
+    int authorId = ViewBag.AuthorId as int? ?? 0;
+    string status = ViewBag.Status as string ?? "all";
+    string sort = ViewBag.Sort as string ?? "newest";
+
+    var categories = ViewBag.Categories as List<CategoryViewModel> ?? new();
+
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h4 mb-1">Все рецепты</h1>
+            <p class="text-muted mb-0">Поиск, фильтрация, публикация/скрытие и удаление.</p>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form asp-controller="AdminRecipes" asp-action="Index" method="get" class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label class="form-label">Поиск по названию</label>
+                    <input type="text" name="title" value="@titleFilter" class="form-control" placeholder="например: борщ, пирог..." />
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <label class="form-label">Категория</label>
+                    <select name="categoryId" class="form-select">
+                        <option value="0" selected="@(categoryId == 0)">Все категории</option>
+                        @foreach (var c in categories)
+                        {
+                            <option value="@c.Id" selected="@(categoryId == c.Id)">@c.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <label class="form-label">Автор (ID)</label>
+                    <input type="number" name="authorId" value="@(authorId == 0 ? "" : authorId)" class="form-control" min="0" />
+                </div>
+
+                <div class="col-6 col-md-1">
+                    <label class="form-label">Статус</label>
+                    <select name="status" class="form-select">
+                        <option value="all" selected="@(status == "all")">Все</option>
+                        <option value="published" selected="@(status == "published")">Опублик</option>
+                        <option value="hidden" selected="@(status == "hidden")">Скрыт</option>
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <label class="form-label">Сортировка</label>
+                    <select name="sort" class="form-select">
+                        <option value="newest" selected="@(sort == "newest")">Новые</option>
+                        <option value="oldest" selected="@(sort == "oldest")">Старые</option>
+                        <option value="rating_desc" selected="@(sort == "rating_desc")">Рейтинг ↓</option>
+                        <option value="rating_asc" selected="@(sort == "rating_asc")">Рейтинг ↑</option>
+                        <option value="title" selected="@(sort == "title")">По названию</option>
+                    </select>
+                </div>
+
+                <input type="hidden" name="page" value="1" />
+
+                <div class="col-12 d-flex gap-2 mt-2">
+                    <button type="submit" class="btn btn-primary">Применить</button>
+
+                    <a class="btn btn-outline-secondary"
+                       asp-controller="AdminRecipes"
+                       asp-action="Index">
+                        Сбросить
+                    </a>
+
+                    <div class="ms-auto text-muted small d-flex align-items-center">
+                        Найдено: @totalCount
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="text-muted">Ничего не найдено по текущим фильтрам.</div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Список рецептов</h2>
+
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 60px;">ID</th>
+                                <th>Название</th>
+                                <th style="width: 160px;">Категория</th>
+                                <th style="width: 110px;">Автор</th>
+                                <th style="width: 120px;">Статус</th>
+                                <th style="width: 140px;">Создан</th>
+                                <th style="width: 90px;">★</th>
+                                <th style="width: 300px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model)
+                            {
+                                <tr>
+                                    <td>@r.Id</td>
+
+                                    <td>
+                                        <div class="fw-semibold">@r.Title</div>
+                                        @if (!string.IsNullOrWhiteSpace(r.Description))
+                                        {
+                                            <div class="text-muted small text-truncate" style="max-width: 360px;">
+                                                @r.Description
+                                            </div>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(r.CategoryName))
+                                        {
+                                            @r.CategoryName
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">ID: @r.CategoryId</span>
+                                        }
+                                    </td>
+
+                                    <td>@r.AuthorId</td>
+
+                                    <td>
+                                        @if (r.IsPublished)
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">Опубликован</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Скрыт</span>
+                                        }
+                                    </td>
+
+                                    <td>@r.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+
+                                    <td>@r.AverageRating.ToString("0.0")</td>
+
+                                    <td class="text-end">
+                                        <div class="btn-group">
+                                            <a asp-controller="Recipes"
+                                               asp-action="Details"
+                                               asp-route-id="@r.Id"
+                                               class="btn btn-sm btn-outline-secondary">
+                                                Открыть
+                                            </a>
+
+                                            <a asp-controller="Recipes"
+                                               asp-action="Edit"
+                                               asp-route-id="@r.Id"
+                                               class="btn btn-sm btn-outline-primary">
+                                                Редактировать
+                                            </a>
+
+                                            @if (!r.IsPublished)
+                                            {
+                                                <form asp-controller="AdminRecipes" asp-action="Publish" method="post" class="d-inline ms-1">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@r.Id" />
+                                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                                    <button type="submit" class="btn btn-sm btn-success">Опубликовать</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <form asp-controller="AdminRecipes" asp-action="Hide" method="post" class="d-inline ms-1">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@r.Id" />
+                                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning">Скрыть</button>
+                                                </form>
+                                            }
+
+                                            <form asp-controller="AdminRecipes" asp-action="Delete" method="post" class="d-inline ms-1"
+                                                  onsubmit="return confirm('Удалить рецепт безвозвратно?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@r.Id" />
+                                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (totalPages > 1)
+                {
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted small">
+                            Страница @pageIndex из @totalPages (всего: @totalCount)
+                        </div>
+
+                        <nav aria-label="Пагинация рецептов">
+                            <ul class="pagination mb-0">
+                                <li class="page-item @(pageIndex <= 1 ? "disabled" : "")">
+                                    <a class="page-link"
+                                       asp-controller="AdminRecipes"
+                                       asp-action="Index"
+                                       asp-route-page="@(pageIndex - 1)"
+                                       asp-route-title="@titleFilter"
+                                       asp-route-categoryId="@categoryId"
+                                       asp-route-authorId="@authorId"
+                                       asp-route-status="@status"
+                                       asp-route-sort="@sort">←</a>
+                                </li>
+
+                                @for (int p = 1; p <= totalPages; p++)
+                                {
+                                    <li class="page-item @(p == pageIndex ? "active" : "")">
+                                        <a class="page-link"
+                                           asp-controller="AdminRecipes"
+                                           asp-action="Index"
+                                           asp-route-page="@p"
+                                           asp-route-title="@titleFilter"
+                                           asp-route-categoryId="@categoryId"
+                                           asp-route-authorId="@authorId"
+                                           asp-route-status="@status"
+                                           asp-route-sort="@sort">@p</a>
+                                    </li>
+                                }
+
+                                <li class="page-item @(pageIndex >= totalPages ? "disabled" : "")">
+                                    <a class="page-link"
+                                       asp-controller="AdminRecipes"
+                                       asp-action="Index"
+                                       asp-route-page="@(pageIndex + 1)"
+                                       asp-route-title="@titleFilter"
+                                       asp-route-categoryId="@categoryId"
+                                       asp-route-authorId="@authorId"
+                                       asp-route-status="@status"
+                                       asp-route-sort="@sort">→</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

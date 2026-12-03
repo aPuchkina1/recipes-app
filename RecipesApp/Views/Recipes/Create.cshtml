@@ -1,0 +1,150 @@
+﻿@using RecipesContracts.BindingModels
+@using RecipesContracts.ViewModels
+@model RecipeBindingModel
+
+@{
+    ViewData["Title"] = "Создать рецепт";
+    Layout = "_Layout";
+
+    var categories = ViewBag.Categories as List<CategoryViewModel> ?? new();
+    var allIngredients = ViewBag.Ingredients as List<IngredientViewModel> ?? new();
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="recipe-details-main-card">
+                <h1 class="h4 mb-3">Новый рецепт</h1>
+                <p class="text-muted mb-4">
+                    Заполните форму, чтобы добавить свой рецепт в справочник.
+                </p>
+
+                <form asp-action="Create" asp-controller="Recipes" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label">Название блюда</label>
+                        <input asp-for="Title" class="form-control" placeholder="Например, Тыквенный крем-суп" />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CategoryId" class="form-label">Категория</label>
+                        <select asp-for="CategoryId" class="form-select">
+                            <option value="">Выберите категорию</option>
+                            @foreach (var cat in categories)
+                            {
+                                <option value="@cat.Id">@cat.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Краткое описание</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"
+                                  placeholder="Кратко опишите блюдо, вкус, особенности..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="PrepTimeMinutes" class="form-label">Подготовка (мин)</label>
+                            <input asp-for="PrepTimeMinutes" class="form-control" type="number" min="0" />
+                            <span asp-validation-for="PrepTimeMinutes" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="CookTimeMinutes" class="form-label">Готовка (мин)</label>
+                            <input asp-for="CookTimeMinutes" class="form-control" type="number" min="0" />
+                            <span asp-validation-for="CookTimeMinutes" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Servings" class="form-label">Порций</label>
+                            <input asp-for="Servings" class="form-control" type="number" min="0" />
+                            <span asp-validation-for="Servings" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Фото блюда</label>
+                        <input type="file" name="imageFile" class="form-control" accept="image/*" />
+                        <div class="form-text">
+                            Поддерживаемые форматы: JPG, PNG. Размер до 5 МБ.
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h2 class="h5 mb-3">Ингредиенты</h2>
+
+                        <div id="ingredients-container">
+                            <div class="row g-2 mb-2 ingredient-row">
+                                <div class="col-md-6">
+                                    <input name="IngredientNames"
+                                           class="form-control"
+                                           placeholder="Ингредиент"
+                                           list="ingredientsList" />
+                                </div>
+                                <div class="col-md-3">
+                                    <input name="IngredientQuantities"
+                                           class="form-control"
+                                           type="number" step="0.1" min="0"
+                                           placeholder="Кол-во" />
+                                </div>
+                                <div class="col-md-3">
+                                    <input name="IngredientUnits"
+                                           class="form-control"
+                                           placeholder="Ед. изм. (г, мл, шт...)" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="add-ingredient-btn">
+                            + Добавить ингредиент
+                        </button>
+
+                        <datalist id="ingredientsList">
+                            @foreach (var ing in allIngredients)
+                            {
+                                <option value="@ing.Name"></option>
+                            }
+                        </datalist>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Instructions" class="form-label">Способ приготовления</label>
+                        <textarea asp-for="Instructions" class="form-control" rows="7"
+                                  placeholder="Опишите шаги приготовления: шаг 1, шаг 2..."></textarea>
+                        <span asp-validation-for="Instructions" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">
+                            Отмена
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            Сохранить рецепт
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        document.getElementById('add-ingredient-btn').addEventListener('click', function () {
+            const container = document.getElementById('ingredients-container');
+            const firstRow = container.querySelector('.ingredient-row');
+            const clone = firstRow.cloneNode(true);
+
+            clone.querySelectorAll('input').forEach(i => i.value = '');
+
+            container.appendChild(clone);
+        });
+    </script>
+}

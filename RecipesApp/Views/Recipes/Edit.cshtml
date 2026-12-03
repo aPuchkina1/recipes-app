@@ -1,0 +1,252 @@
+﻿@using RecipesContracts.BindingModels
+@using RecipesContracts.ViewModels
+@model RecipeBindingModel
+
+@{
+    ViewData["Title"] = "Редактирование рецепта";
+    Layout = "_Layout";
+
+    var categories = ViewBag.Categories as List<CategoryViewModel> ?? new();
+    var allIngredients = ViewBag.Ingredients as List<IngredientViewModel> ?? new();
+    var recipeIngredients = ViewBag.RecipeIngredients as List<RecipeIngredientViewModel> ?? new();
+    var returnUrl = Context.Request.Headers["Referer"].ToString();
+
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="recipe-details-main-card">
+                <h1 class="h4 mb-3">Редактирование рецепта</h1>
+
+                <form asp-action="Edit" asp-controller="Recipes" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="ImagePath" />
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label">Название блюда</label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CategoryId" class="form-label">Категория</label>
+                        <select asp-for="CategoryId" class="form-select">
+                            <option value="">Выберите категорию</option>
+                            @foreach (var cat in categories)
+                            {
+                                <option value="@cat.Id">@cat.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Краткое описание</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="PrepTimeMinutes" class="form-label">Подготовка (мин)</label>
+                            <input asp-for="PrepTimeMinutes" class="form-control" type="number" min="0" />
+                            <span asp-validation-for="PrepTimeMinutes" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="CookTimeMinutes" class="form-label">Готовка (мин)</label>
+                            <input asp-for="CookTimeMinutes" class="form-control" type="number" min="0" />
+                            <span asp-validation-for="CookTimeMinutes" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Servings" class="form-label">Порций</label>
+                            <input asp-for="Servings" class="form-control" type="number" min="1" />
+                            <span asp-validation-for="Servings" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Изображение рецепта</label>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+                        {
+                            <div class="recipe-image-preview mb-3 p-2 rounded shadow-sm bg-white"
+                                 style="max-width: 320px;">
+                                <img src="@Model.ImagePath"
+                                     alt="@Model.Title"
+                                     class="img-fluid rounded"
+                                     style="width: 100%; object-fit: cover;" />
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted small mb-2">
+                                Изображение пока отсутствует.
+                            </p>
+                        }
+
+                        <label class="form-label">Заменить фото</label>
+                        <input type="file"
+                               name="imageFile"
+                               class="form-control"
+                               accept="image/*" />
+
+                        <div class="form-text text-muted">
+                            Загрузите новое изображение, если хотите заменить текущее.
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h2 class="h5 mb-3">Ингредиенты</h2>
+
+                        <div id="ingredients-container">
+                            @if (recipeIngredients.Any())
+                            {
+                                foreach (var ing in recipeIngredients)
+                                {
+                                    <div class="row g-2 mb-2 ingredient-row align-items-center">
+                                        <div class="col-md-5">
+                                            <input name="IngredientNames"
+                                                   class="form-control"
+                                                   placeholder="Ингредиент"
+                                                   list="ingredientsList"
+                                                   value="@ing.IngredientName" />
+                                        </div>
+
+                                        <div class="col-md-3">
+                                            <input name="IngredientQuantities"
+                                                   class="form-control"
+                                                   type="text"
+                                                   inputmode="decimal"
+                                                   placeholder="Кол-во"
+                                                   value="@ing.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                                        </div>
+
+                                        <div class="col-md-3">
+                                            <input name="IngredientUnits"
+                                                   class="form-control"
+                                                   placeholder="Ед. изм. (г, мл, шт...)"
+                                                   value="@ing.Unit" />
+                                        </div>
+
+                                        <div class="col-md-1 d-flex justify-content-end">
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm remove-ingredient-btn"
+                                                    title="Удалить строку">
+                                                ✕
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="row g-2 mb-2 ingredient-row align-items-center">
+                                    <div class="col-md-5">
+                                        <input name="IngredientNames"
+                                               class="form-control"
+                                               placeholder="Ингредиент"
+                                               list="ingredientsList" />
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <input name="IngredientQuantities"
+                                               class="form-control"
+                                               type="text"
+                                               inputmode="decimal"
+                                               placeholder="Кол-во" />
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <input name="IngredientUnits"
+                                               class="form-control"
+                                               placeholder="Ед. изм. (г, мл, шт...)" />
+                                    </div>
+
+                                    <div class="col-md-1 d-flex justify-content-end">
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-sm remove-ingredient-btn"
+                                                title="Удалить строку">
+                                            ✕
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="add-ingredient-btn">
+                                + Добавить ингредиент
+                            </button>
+                        </div>
+
+                        <datalist id="ingredientsList">
+                            @foreach (var ing in allIngredients)
+                            {
+                                <option value="@ing.Name"></option>
+                            }
+                        </datalist>
+                    </div>
+
+
+                    <div class="mb-3">
+                        <label asp-for="Instructions" class="form-label">Способ приготовления</label>
+                        <textarea asp-for="Instructions" class="form-control" rows="7"></textarea>
+                        <span asp-validation-for="Instructions" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        @if (!string.IsNullOrWhiteSpace(returnUrl))
+                        {
+                            <a class="btn btn-outline-primary" href="@returnUrl">Назад</a>
+                        }
+                        else
+                        {
+                            <a asp-controller="MyRecipes" asp-action="Index" class="btn btn-outline-primary">
+                                Назад к моим рецептам
+                            </a>
+                        }
+                        <button type="submit" class="btn btn-primary">
+                            Сохранить изменения
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        const container = document.getElementById('ingredients-container');
+
+        document.getElementById('add-ingredient-btn')?.addEventListener('click', function () {
+            const firstRow = container?.querySelector('.ingredient-row');
+            if (!container || !firstRow) return;
+
+            const clone = firstRow.cloneNode(true);
+            clone.querySelectorAll('input').forEach(i => i.value = '');
+            container.appendChild(clone);
+        });
+
+        container?.addEventListener('click', function (e) {
+            const btn = e.target.closest('.remove-ingredient-btn');
+            if (!btn) return;
+
+            const row = btn.closest('.ingredient-row');
+            if (!row) return;
+
+            const rows = container.querySelectorAll('.ingredient-row');
+            if (rows.length <= 1) return;
+
+            row.remove();
+        });
+    </script>
+
+}
